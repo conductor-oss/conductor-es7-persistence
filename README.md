@@ -1,97 +1,55 @@
-# ES7 Persistence
+# Elasticsearch 7.x Persistence -- ARCHIVED
 
-This module provides ES7 persistence when indexing workflows and tasks.
+This is the Elasticsearch 7.x indexing module from [Conductor OSS](https://github.com/conductor-oss/conductor), moved out of the main repo in Conductor 4.0.0. It's kept here as a reference copy and isn't maintained.
 
-If you need Elasticsearch 8.x, use the `es8-persistence` module instead.
+The git history of the original `es7-persistence` directory is preserved, so `git log` and `git blame` work as they did in-tree.
 
-### ES Breaking changes
+## Why it moved
 
-From ES6 to ES7 there were significant breaking changes which affected ES7-persistence module implementation.
-* Mapping type deprecation
-* Templates API
-* TransportClient deprecation
+The Elasticsearch 7 client is affected by [CVE-2025-37731](https://nvd.nist.gov/vuln/detail/CVE-2025-37731), and Elasticsearch 7.x is near the end of its support life. Conductor 3.34 made Elasticsearch 8 the default and deprecated ES7; Conductor 4.0.0 removes ES7 from the server build. See [conductor-oss/conductor#1725](https://github.com/conductor-oss/conductor/issues/1725) for the full sunset plan.
 
-More information can be found here: https://www.elastic.co/guide/en/elasticsearch/reference/current/breaking-changes-7.0.html
+## Which Conductor versions include ES7
 
+- **3.x (3.34.x, 3.35.x)** -- ES7 ships in the server and can be selected with `conductor.indexing.type=elasticsearch` + `conductor.elasticsearch.version=7`. Deprecated, with a startup warning.
+- **4.0.0 and later** -- ES7 is gone. The in-tree `es7-persistence` module is a stub that fails at startup with a migration message.
 
-## Build
+If you need ES7 for now, stay on Conductor 3.x.
 
-1. In order to use the ES7, you must change the following files from ES6 to ES7:
+## Migration
 
-https://github.com/conductor-oss/conductor/blob/main/build.gradle
-https://github.com/conductor-oss/conductor/blob/main/server/src/main/resources/application.properties
+Move to Elasticsearch 8.x (recommended):
 
-In file:
- 
-- /build.gradle
-
-change ext['elasticsearch.version'] from revElasticSearch6 to revElasticSearch7
-
-
-In file:
- 
-- /server/src/main/resources/application.properties
-
-change conductor.elasticsearch.version from 6 to 7
-
-Also you need to recreate dependencies.lock files with ES7 dependencies. To do that delete all dependencies.lock files and then run: 
-
-```
-./gradlew generateLock updateLock saveLock
-```
-
-
-2. To use the ES7 for all modules include test-harness, you must change also the following files:
-
-https://github.com/conductor-oss/conductor/blob/main/test-harness/build.gradle
-https://github.com/conductor-oss/conductor/blob/main/test-harness/src/test/java/com/netflix/conductor/test/integration/AbstractEndToEndTest.java
-
-In file:
- 
-- /test-harness/build.gradle
-
-* change module inclusion from 'es6-persistence' to 'es7-persistence'
-
-In file:
- 
-- /test-harness/src/test/java/com/netflix/conductor/test/integration/AbstractEndToEndTest.java
-
-* change conductor.elasticsearch.version from 6 to 7
-* change DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch-oss").withTag("6.8.12") to DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch-oss").withTag("7.6.2")
-
-
-
-### Configuration
-(Default values shown below)
-
-This module uses the following configuration options:
 ```properties
-# A comma separated list of schema/host/port of the ES nodes to communicate with.
-# Schema can be `http` or `https`. If schema is ignored then `http` transport will be used;
-# Since ES deprecated TransportClient, conductor will use only the  REST transport protocol.
-conductor.elasticsearch.url=
-
-#The name of the workflow and task index. 
-conductor.elasticsearch.indexPrefix=conductor
-
-#Worker Queue size used in executor service for async methods in IndexDao.
-conductor.elasticsearch.asyncWorkerQueueSize=100
-
-#Maximum thread pool size in executor service for async methods in IndexDao
-conductor.elasticsearch.asyncMaxPoolSize=12
-
-#Timeout (in seconds) for the in-memory to be flushed if not explicitly indexed
-conductor.elasticsearch.asyncBufferFlushTimeout=10
+conductor.indexing.type=elasticsearch8
+conductor.elasticsearch.url=http://localhost:9200
 ```
 
+All other `conductor.elasticsearch.*` properties stay the same.
 
-### BASIC Authentication
-If you need to pass user/password to connect to ES, add the following properties to your config file
-* conductor.elasticsearch.username
-* conductor.elasticsearch.password
+Or move to OpenSearch:
 
-Example
+```properties
+# OpenSearch 2.x
+conductor.indexing.type=opensearch2
+# OpenSearch 3.x
+conductor.indexing.type=opensearch3
+
+conductor.opensearch.url=http://localhost:9200
 ```
-conductor.elasticsearch.username=someusername
-conductor.elasticsearch.password=somepassword
-```
+
+## Building this module
+
+This is a snapshot of the in-tree module and its `build.gradle` still refers to sibling projects (`:conductor-common`, `:conductor-core`, `:conductor-common-persistence`, `:conductor-test-util`). It won't build on its own. To build it, drop it back into a Conductor 3.x checkout as `es7-persistence/`.
+
+Not recommended for production use.
+
+## Related
+
+- Main repository: https://github.com/conductor-oss/conductor
+- Elasticsearch 8.x module: https://github.com/conductor-oss/conductor/tree/main/es8-persistence
+- OpenSearch modules: [`os-persistence-v2`](https://github.com/conductor-oss/conductor/tree/main/os-persistence-v2), [`os-persistence-v3`](https://github.com/conductor-oss/conductor/tree/main/os-persistence-v3)
+- Previously archived: [conductor-es6-persistence](https://github.com/conductor-oss/conductor-es6-persistence), [conductor-os-persistence-v1](https://github.com/conductor-oss/conductor-os-persistence-v1)
+
+## License
+
+Apache License 2.0, same as Conductor OSS. See [LICENSE](LICENSE).
